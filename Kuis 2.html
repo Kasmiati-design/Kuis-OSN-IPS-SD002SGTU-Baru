@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSN IPS - SDN 002 SANGATTA UTARA</title>
+    <style>
+        :root { --primary: #2c3e50; --secondary: #2980b9; --success: #27ae60; --danger: #e74c3c; --warning: #f1c40f; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; padding: 0; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 900px; background: white; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; border-bottom: 5px solid var(--warning); }
+        header h1 { margin: 0; font-size: 24px; text-transform: uppercase; letter-spacing: 2px; }
+        header p { margin: 5px 0 0; font-weight: bold; color: var(--warning); }
+
+        .screen { padding: 30px; display: none; flex: 1; }
+        .active { display: block; }
+
+        /* Login Screen */
+        .login-box { max-width: 400px; margin: 50px auto; text-align: center; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+        .btn { background: var(--secondary); color: white; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; transition: 0.3s; width: 100%; }
+        .btn:hover { background: var(--primary); transform: translateY(-2px); }
+
+        /* Quiz Layout */
+        .quiz-container { display: grid; grid-template-columns: 1fr 250px; gap: 20px; }
+        .narasi { background: #fff9db; padding: 15px; border-left: 5px solid var(--warning); border-radius: 5px; margin-bottom: 20px; font-style: italic; line-height: 1.6; }
+        .question { font-size: 18px; font-weight: bold; margin-bottom: 20px; color: var(--primary); }
+        .options-list { list-style: none; padding: 0; }
+        .option-item { background: #f9f9f9; border: 2px solid #eee; padding: 12px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; }
+        .option-item:hover { background: #eef2f3; border-color: var(--secondary); }
+        .option-item.selected { background: #d5e6f2; border-color: var(--secondary); font-weight: bold; }
+        .option-item span { margin-right: 10px; font-weight: bold; background: var(--secondary); color: white; width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 14px; }
+
+        /* Timer & Navigation */
+        .timer { font-size: 30px; font-weight: bold; text-align: center; color: var(--danger); margin-bottom: 20px; background: #fdf2f2; padding: 10px; border-radius: 8px; border: 2px solid var(--danger); }
+        .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .nav-item { aspect-ratio: 1; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; font-size: 14px; background: var(--danger); transition: 0.2s; }
+        .nav-item.answered { background: var(--success); }
+        .nav-item.current { border: 3px solid var(--primary); transform: scale(1.1); }
+        
+        /* Result Screen */
+        .result-box { text-align: center; padding-top: 50px; }
+        .score-circle { width: 150px; height: 150px; border-radius: 50%; background: var(--success); color: white; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: bold; margin: 20px auto; border: 8px solid #f1f1f1; }
+
+        .admin-link { position: fixed; bottom: 10px; right: 10px; opacity: 0.2; cursor: pointer; font-size: 12px; }
+
+        @media (max-width: 600px) {
+            .quiz-container { grid-template-columns: 1fr; }
+            .side-panel { order: -1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>SELEKSI OSN IPS</h1>
+        <p>SDN 002 SANGATTA UTARA</p>
+    </header>
+
+    <div id="screen-start" class="screen active">
+        <div class="login-box">
+            <h2>Data Peserta</h2>
+            <input type="text" id="input-nama" placeholder="Nama Lengkap Siswa" required>
+            <input type="text" id="input-kelas" placeholder="Kelas (Contoh: 5A)" required>
+            <input type="number" id="input-hp" placeholder="Nomor HP Orang Tua" required>
+            <p style="font-size: 14px; color: #666;">Waktu pengerjaan: 60 Menit</p>
+            <button class="btn" onclick="mulaiUjian()">MULAI SEKARANG</button>
+        </div>
+    </div>
+
+    <div id="screen-quiz" class="screen">
+        <div class="quiz-container">
+            <div class="main-panel">
+                <div id="narasi-box" class="narasi"></div>
+                <div id="question-text" class="question"></div>
+                <div id="options-container" class="options-list"></div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn" style="background: #95a5a6;" onclick="prevQuestion()">Kembali</button>
+                    <button class="btn" onclick="nextQuestion()">Selanjutnya</button>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="timer" id="timer-display">60:00</div>
+                <div class="nav-grid" id="nav-grid"></div>
+                <button class="btn" style="background: var(--success); margin-top: 20px; font-size: 14px;" onclick="submitUjian()">KIRIM JAWABAN</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <div class="result-box">
+            <h2>Ujian Selesai!</h2>
+            <p id="result-name"></p>
+            <div class="score-circle" id="score-val">0</div>
+            <p>Skor Anda telah berhasil disimpan ke sistem.</p>
+            <button class="btn" style="width: auto;" onclick="location.reload()">Selesai & Keluar</button>
+        </div>
+    </div>
+</div>
+
+<div class="admin-link" onclick="adminLogin()">Admin Panel</div>
+
+<script>
+    // --- KONFIGURASI ---
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyTqDJFAVnH_n9tfHRjdMtn1rHtGTWV5a2tSldPMoYceI08SwR0jjMxNZlaWGuir8LSiw/exec"; // Masukkan URL Apps Script di sini
+    const SHEET_URL = "https://docs.google.com/spreadsheets/d/1wOJu9IVnzmRIZ7QK3W4z8Zt7ag3kyDM-RuHtlTatex8/edit?usp=sharing"; // Link Sheet Anda
+    const PIN_ADMIN = "2026";
+
+    const databaseSoal = [
+        {n: "Indonesia merupakan negara kepulauan yang terletak di antara Benua Asia dan Benua Australia. Posisi ini menjadikan Indonesia sebagai jalur lalu lintas perdagangan internasional yang sangat ramai.", q: "Dampak positif dari letak geografis ini terhadap ekonomi masyarakat adalah...", o: ["Meningkatnya risiko bencana alam.", "Hilangnya jati diri bangsa.", "Berkurangnya jumlah penduduk.", "Mudahnya pertukaran barang dan budaya antarnegara."], a: 3},
+        {n: "Wilayah Sangatta, Kutai Timur, memiliki kekayaan sumber daya alam berupa batubara yang melimpah. Proses pembentukan batubara membutuhkan waktu jutaan tahun dari sisa-sisa tumbuhan purba yang tertimbun.", q: "Batubara termasuk dalam kategori sumber daya alam...", o: ["Dapat diperbarui.", "Tidak dapat diperbarui.", "Sumber daya abadi.", "Sumber daya laut."], a: 1},
+        {n: "Setiap pagi, nelayan di pesisir Kalimantan Timur memanfaatkan angin yang bertiup dari darat ke laut untuk berangkat mencari ikan. Angin ini terjadi karena suhu di darat lebih cepat dingin dibandingkan suhu di laut pada malam hari.", q: "Angin ini disebut...", o: ["Angin Muson.", "Angin Laut.", "Angin Darat.", "Angin Lembah."], a: 2},
+        {n: "Garis khayal yang memisahkan persebaran fauna tipe Asia (seperti gajah dan orangutan) dengan tipe peralihan (seperti komodo dan anoa) di Indonesia disebut garis...", q: "Nama garis tersebut adalah...", o: ["Khatulistiwa.", "Weber.", "Wallace.", "Lintang."], a: 2},
+        {n: "Indonesia memiliki dua musim, yaitu hujan dan kemarau. Hal ini dipengaruhi oleh letak astronomis Indonesia yang berada di wilayah tropis. Garis lintang 0 derajat yang membelah bumi melintasi kota Pontianak disebut...", q: "Nama garis tersebut adalah...", o: ["Garis Bujur.", "Garis Khatulistiwa.", "Garis Greenwich.", "Garis Kutub."], a: 1},
+        {n: "Hutan hujan tropis di Kalimantan sering dijuluki sebagai 'Paru-paru Dunia'. Selain sebagai habitat hewan, hutan berfungsi menjaga siklus air agar tidak terjadi kekeringan.", q: "Fungsi hutan dalam menyerap air hujan ke dalam tanah disebut fungsi...", o: ["Hidrologis.", "Ekonomis.", "Estetis.", "Klimatologis."], a: 0},
+        {n: "Peta adalah gambaran permukaan bumi pada bidang datar. Jika pada peta tertulis skala 1:500.000, artinya 1 cm di peta mewakili...", q: "Jarak sebenarnya di lapangan adalah...", o: ["500 meter.", "5 kilometer.", "50 kilometer.", "5.000 kilometer."], a: 1},
+        {n: "Gunung berapi banyak ditemukan di Indonesia karena letaknya yang berada di pertemuan tiga lempeng tektonik besar. Abu vulkanik hasil letusan gunung berapi dalam jangka panjang bermanfaat untuk...", q: "Manfaat tersebut adalah...", o: ["Merusak infrastruktur.", "Menyuburkan tanah pertanian.", "Menghambat transportasi udara.", "Menyebabkan polusi suara."], a: 1},
+        {n: "Siswa SDN 002 Sangatta Utara mengamati bahwa saat musim hujan, volume air sungai Mahakam meningkat.", q: "Kegiatan manusia yang dapat mencegah terjadinya banjir di lingkungan pemukiman adalah...", o: ["Membuang sampah ke parit.", "Menutup semua lahan dengan semen.", "Membuat lubang biopori dan menanam pohon.", "Membangun rumah di bantaran sungai."], a: 2},
+        {n: "Lingkungan biotik terdiri dari makhluk hidup.", q: "Di bawah ini yang merupakan interaksi antara komponen abiotik dan biotik adalah...", o: ["Harimau memakan rusa.", "Petani mencangkul tanah yang subur.", "Manusia berbicara dengan teman.", "Tumbuhan melakukan fotosintesis dengan bantuan sinar matahari."], a: 3},
+        {n: "Kerajaan Kutai Martadipura adalah kerajaan Hindu tertua di Indonesia. Peninggalan sejarahnya yang paling terkenal adalah Yupa.", q: "Yupa digunakan oleh Raja Mulawarman untuk...", o: ["Tempat peristirahatan raja.", "Menuliskan kedermawanan raja yang menyedekahkan 20.000 ekor sapi.", "Benteng pertahanan melawan musuh.", "Tempat menyimpan harta karun."], a: 1},
+        {n: "Gajah Mada adalah patih dari Kerajaan Majapahit yang sangat kuat. Ia bersumpah tidak akan memakan buah palapa (kenikmatan duniawi) sebelum menyatukan seluruh Nusantara.", q: "Sumpah ini dikenal dengan nama...", o: ["Sumpah Pemuda.", "Sumpah Palapa.", "Sumpah Setia.", "Sumpah Kerajaan."], a: 1},
+        {n: "Masuknya Islam ke Nusantara dibawa oleh pedagang dari Gujarat, Arab, dan Persia.", q: "Metode penyebaran Islam melalui seni wayang dilakukan oleh...", o: ["Sunan Kalijaga.", "Sunan Giri.", "Sunan Bonang.", "Sunan Kudus."], a: 0},
+        {n: "Kedatangan bangsa Eropa (Portugis, Spanyol, Belanda) ke Indonesia awalnya bertujuan untuk mencari rempah-rempah.", q: "Slogan 'Glory' yang dibawa bangsa Eropa bermakna...", o: ["Mencari kekayaan emas.", "Mencari kejayaan dan kekuasaan.", "Menyebarkan ajaran agama.", "Mencari bumbu masak."], a: 1},
+        {n: "Sultan Hasanuddin dari Kerajaan Gowa-Tallo sangat gigih melawan penjajahan Belanda (VOC).", q: "Julukan yang diberikan Belanda kepada beliau adalah...", o: ["Mutiara dari Timur.", "Pangeran Antasari.", "Ayam Jantan dari Timur.", "Bapak Proklamator."], a: 2},
+        {n: "Pada masa penjajahan Belanda, masyarakat dipaksa menanam tanaman komoditas ekspor seperti kopi dan teh tanpa dibayar.", q: "Sistem ini dikenal dengan nama...", o: ["Kerja Rodi.", "Romusha.", "Cultuurstelsel (Tanam Paksa).", "Monopoli Perdagangan."], a: 2},
+        {n: "Tokoh pahlawan nasional dari Kalimantan Selatan yang berjuang dalam Perang Banjar memiliki semboyan 'Waja Sampai Kaputing'.", q: "Nama tokoh tersebut adalah...", o: ["Pangeran Diponegoro.", "Pangeran Antasari.", "Tuanku Imam Bonjol.", "Pattimura."], a: 1},
+        {n: "Peristiwa 'Sumpah Pemuda' pada 28 Oktober 1928 merupakan momentum penting bagi persatuan Indonesia.", q: "Salah satu poin ikrar tersebut adalah mengaku bertumpah darah satu, yaitu...", o: ["Bahasa Indonesia.", "Lagu Indonesia Raya.", "Bendera Merah Putih.", "Tanah Air Indonesia."], a: 3},
+        {n: "Jepang menjajah Indonesia setelah Belanda menyerah di Kalijati.", q: "Penderitaan rakyat akibat kerja paksa di zaman Jepang disebut...", o: ["Rodi.", "Kerja Bakti.", "Tanam Paksa.", "Romusha."], a: 3},
+        {n: "Proklamasi Kemerdekaan Indonesia dibacakan oleh Ir. Soekarno pada 17 Agustus 1945.", q: "Makna terdalam dari kemerdekaan bagi bangsa Indonesia adalah...", o: ["Kebebasan berbuat jahat.", "Bebas dari segala aturan.", "Berdiri sendiri menentukan nasib bangsa.", "Menjadi bangsa terkaya."], a: 2},
+        {n: "Ibu Siti memiliki usaha warung makan. Ia membeli beras dari petani, memasaknya, dan menjualnya kepada karyawan tambang.", q: "Dalam kegiatan ekonomi, peran Ibu Siti adalah sebagai...", o: ["Produsen.", "Konsumen.", "Distributor.", "Investor."], a: 0},
+        {n: "Kebutuhan manusia seperti makanan, pakaian, dan tempat tinggal yang harus dipenuhi terlebih dahulu disebut...", q: "Jenis kebutuhan ini adalah...", o: ["Sekunder.", "Tersier.", "Primer.", "Tambahan."], a: 2},
+        {n: "Seorang kurir mengantarkan paket belanja online dari gudang menuju rumah pembeli di Sangatta Utara.", q: "Kegiatan menyalurkan barang ini disebut...", o: ["Produksi.", "Distribusi.", "Konsumsi.", "Barter."], a: 1},
+        {n: "Sebelum ada uang, orang menukarkan barang dengan barang lainnya untuk memenuhi kebutuhan.", q: "Sistem pertukaran ini disebut...", o: ["Jual beli.", "Kredit.", "Barter.", "Subsidi."], a: 2},
+        {n: "Koperasi adalah badan usaha yang berlandaskan asas kekeluargaan.", q: "Bapak Koperasi Indonesia adalah...", o: ["Ir. Soekarno.", "Ki Hajar Dewantara.", "Soeharto.", "Drs. Mohammad Hatta."], a: 3},
+        {n: "Di era digital, orang memulai usaha melalui media sosial.", q: "Salah satu ciri tindakan ekonomi yang efisien adalah...", o: ["Biaya besar hasil sedikit.", "Harga mahal agar cepat kaya.", "Membeli barang diskon berlebihan.", "Modal sekecil mungkin untuk hasil tertentu."], a: 3},
+        {n: "Pemerintah memberikan bantuan modal kepada pedagang kecil.", q: "Lembaga yang berwenang mencetak uang di Indonesia adalah...", o: ["Bank Rakyat Indonesia.", "Bank Indonesia.", "Otoritas Jasa Keuangan.", "Kementerian Keuangan."], a: 1},
+        {n: "Barang yang jumlahnya terbatas dan untuk mendapatkannya diperlukan pengorbanan (membeli) disebut...", q: "Nama barang tersebut adalah...", o: ["Barang Bebas.", "Barang Ekonomi.", "Barang Mentah.", "Barang Bekas."], a: 1},
+        {n: "Indonesia mengekspor minyak bumi dan batubara, serta mengimpor mesin-mesin canggih.", q: "Kegiatan perdagangan antarnegara ini disebut...", o: ["Lokal.", "Antardaerah.", "Internasional.", "Tradisional."], a: 2},
+        {n: "Seorang siswa menyisihkan sebagian uang sakunya untuk membeli buku di akhir bulan.", q: "Tindakan ini merupakan contoh dari kegiatan...", o: ["Konsumtif.", "Menabung.", "Berhutang.", "Produksi."], a: 1},
+        {n: "Andi jatuh saat bermain di lapangan SDN 002 Sangatta Utara. Teman-temannya segera membantu dan membawanya ke UKS.", q: "Hubungan timbal balik untuk mencapai tujuan tertentu disebut...", o: ["Konflik sosial.", "Akomodasi.", "Persaingan.", "Interaksi sosial."], a: 3},
+        {n: "Syarat terjadinya interaksi sosial ada dua, yaitu adanya kontak sosial dan...", q: "Syarat kedua adalah...", o: ["Pertemuan fisik.", "Media massa.", "Surat menyurat.", "Komunikasi."], a: 3},
+        {n: "Masyarakat Indonesia dikenal ramah dan suka membantu.", q: "Tradisi bekerja bersama-sama secara sukarela disebut...", o: ["Kerja kelompok.", "Gotong royong.", "Individualisme.", "Organisasi."], a: 1},
+        {n: "Dalam sebuah diskusi kelas, terjadi perbedaan pendapat. Guru kemudian menengahi agar diskusi kembali berjalan tenang.", q: "Proses penyelesaian pertikaian ini disebut...", o: ["Asimilasi.", "Akulturasi.", "Akomodasi.", "Kompetisi."], a: 2},
+        {n: "Perilaku menyimpang seperti bullying dapat merusak keharmonisan.", q: "Cara mencegah hal ini adalah dengan menerapkan norma...", o: ["Hukum.", "Agama.", "Kesopanan & Kesusilaan.", "Semua benar."], a: 3},
+        {n: "Keluarga adalah tempat pertama bagi anak untuk belajar nilai dan norma.", q: "Fungsi keluarga dalam membimbing anak disebut fungsi...", o: ["Ekonomi.", "Sosialisasi.", "Reproduksi.", "Afeksi."], a: 1},
+        {n: "Pertandingan sepak bola antar kelas adalah bentuk kompetisi.", q: "Setiap pemain harus menjunjung tinggi nilai...", o: ["Kemenangan.", "Sportivitas.", "Kekuasaan.", "Egoisme."], a: 1},
+        {n: "Seseorang yang baru pindah daerah harus menyesuaikan diri dengan kebiasaan masyarakat setempat.", q: "Proses penyesuaian diri ini disebut...", o: ["Adaptasi.", "Urbanisasi.", "Transmigrasi.", "Imigrasi."], a: 0},
+        {n: "Masuknya budaya luar melalui internet dapat mempengaruhi gaya hidup remaja.", q: "Sikap yang benar adalah...", o: ["Menerima semua.", "Menolak semua.", "Menyaring sesuai kepribadian bangsa.", "Meniru gaya hidup asing."], a: 2},
+        {n: "Semboyan negara Indonesia adalah Bhinneka Tunggal Ika.", q: "Arti semboyan tersebut adalah...", o: ["Bersatu teguh.", "Berbeda-beda tetap satu jua.", "Berani karena benar.", "Maju pantang mundur."], a: 1},
+        {n: "Suku Dayak memiliki rumah adat yang sangat panjang dan dihuni oleh puluhan keluarga.", q: "Nama rumah adat tersebut adalah...", o: ["Rumah Lamin/Betang.", "Rumah Gadang.", "Rumah Joglo.", "Rumah Honai."], a: 0},
+        {n: "Burung Enggang dianggap keramat oleh suku Dayak.", q: "Burung ini melambangkan...", o: ["Kekayaan.", "Perdamaian dan Kepemimpinan.", "Kekuatan perang.", "Kesedihan."], a: 1},
+        {n: "Meskipun berbeda bahasa daerah seperti Kutai, Banjar, dan Dayak, bangsa Indonesia dipersatukan oleh satu bahasa.", q: "Bahasa persatuan tersebut adalah...", o: ["Bahasa Inggris.", "Bahasa Melayu.", "Bahasa Indonesia.", "Bahasa Isyarat."], a: 2},
+        {n: "Hasil cipta, rasa, dan karsa manusia yang diwariskan turun-temurun disebut...", q: "Istilah tersebut adalah...", o: ["Teknologi.", "Kebudayaan.", "Sejarah.", "Sosialisasi."], a: 1},
+        {n: "Upacara adat 'Erau' diadakan rutin di Tenggarong, Kalimantan Timur.", q: "Tujuannya adalah...", o: ["Pernikahan.", "Peringatan hari jadi kota & budaya.", "Memanggil hujan.", "Upacara pemakaman."], a: 1},
+        {n: "Pakaian adat Kalimantan Timur yang terbuat dari kain tenun dengan motif khas disebut...", q: "Namanya adalah...", o: ["Batik.", "Ulap Doyo.", "Songket.", "Kebaya."], a: 1},
+        {n: "Alat musik tradisional yang dipetik dan berasal dari kebudayaan suku Dayak adalah...", q: "Namanya adalah...", o: ["Gamelan.", "Sasando.", "Sampe.", "Angklung."], a: 2},
+        {n: "Indonesia mengakui adanya keberagaman agama.", q: "Sikap menghormati orang yang sedang beribadah disebut...", o: ["Kerja sama.", "Toleransi.", "Asimilasi.", "Simpati."], a: 1},
+        {n: "Terdapat makanan khas Kalimantan Timur yang terbuat dari daging sapi dengan bumbu rempah.", q: "Namanya adalah...", o: ["Rendang.", "Soto Banjar.", "Gence Ruan.", "Gudeg."], a: 2},
+        {n: "Kebudayaan bersifat dinamis.", q: "Artinya kebudayaan tersebut...", o: ["Berhenti berkembang.", "Mengikuti zaman & terus berubah.", "Hanya untuk orang tua.", "Tidak boleh dipelajari."], a: 1}
+    ];
+
+    let soalAcak = [];
+    let currentIndex = 0;
+    let jawabanSiswa = new Array(50).fill(null);
+    let timerInterval;
+    let sisaWaktu = 3600; // 60 menit
+
+    function mulaiUjian() {
+        const nama = document.getElementById('input-nama').value;
+        const kelas = document.getElementById('input-input-kelas');
+        if(!nama || !document.getElementById('input-kelas').value || !document.getElementById('input-hp').value) {
+            alert("Harap isi semua data terlebih dahulu!");
+            return;
+        }
+        
+        // Acak Soal
+        soalAcak = [...databaseSoal].sort(() => Math.random() - 0.5);
+        
+        document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-quiz').classList.add('active');
+        
+        initNav();
+        displaySoal();
+        startTimer();
+    }
+
+    function initNav() {
+        const grid = document.getElementById('nav-grid');
+        grid.innerHTML = "";
+        for(let i=0; i<50; i++) {
+            const btn = document.createElement('button');
+            btn.className = "nav-item";
+            btn.id = "nav-" + i;
+            btn.innerText = i + 1;
+            btn.onclick = () => jumpTo(i);
+            grid.appendChild(btn);
+        }
+        updateNavStatus();
+    }
+
+    function displaySoal() {
+        const soal = soalAcak[currentIndex];
+        document.getElementById('narasi-box').innerText = soal.n;
+        document.getElementById('question-text').innerText = (currentIndex + 1) + ". " + soal.q;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+        
+        soal.o.forEach((teks, i) => {
+            const div = document.createElement('div');
+            div.className = "option-item" + (jawabanSiswa[currentIndex] === i ? " selected" : "");
+            div.innerHTML = `<span>${String.fromCharCode(65 + i)}</span> ${teks}`;
+            div.onclick = () => pilihJawaban(i);
+            container.appendChild(div);
+        });
+        
+        updateNavStatus();
+    }
+
+    function pilihJawaban(idx) {
+        jawabanSiswa[currentIndex] = idx;
+        displaySoal();
+    }
+
+    function nextQuestion() {
+        if(currentIndex < 49) {
+            currentIndex++;
+            displaySoal();
+        }
+    }
+
+    function prevQuestion() {
+        if(currentIndex > 0) {
+            currentIndex--;
+            displaySoal();
+        }
+    }
+
+    function jumpTo(i) {
+        currentIndex = i;
+        displaySoal();
+    }
+
+    function updateNavStatus() {
+        for(let i=0; i<50; i++) {
+            const btn = document.getElementById('nav-' + i);
+            btn.className = "nav-item";
+            if(jawabanSiswa[i] !== null) btn.classList.add('answered');
+            if(i === currentIndex) btn.classList.add('current');
+        }
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            sisaWaktu--;
+            let menit = Math.floor(sisaWaktu / 60);
+            let detik = sisaWaktu % 60;
+            document.getElementById('timer-display').innerText = 
+                (menit < 10 ? "0"+menit : menit) + ":" + (detik < 10 ? "0"+detik : detik);
+            
+            if(sisaWaktu <= 0) {
+                clearInterval(timerInterval);
+                alert("Waktu habis! Jawaban akan dikirim otomatis.");
+                autoSubmit();
+            }
+        }, 1000);
+    }
+
+    function submitUjian() {
+        let blm = jawabanSiswa.filter(j => j === null).length;
+        let pesan = blm > 0 ? `Ada ${blm} soal belum dijawab. ` : "";
+        if(confirm(pesan + "Yakin ingin mengakhiri dan kirim jawaban?")) {
+            autoSubmit();
+        }
+    }
+
+    async function autoSubmit() {
+        clearInterval(timerInterval);
+        
+        // Hitung Skor
+        let benar = 0;
+        soalAcak.forEach((s, i) => {
+            if(jawabanSiswa[i] === s.a) benar++;
+        });
+        
+        const skorFinal = benar * 2; // Sesuai permintaan: benar * 2
+
+        // Tampilkan layar hasil dulu agar siswa tahu sudah selesai
+        document.getElementById('screen-quiz').classList.remove('active');
+        document.getElementById('screen-result').classList.add('active');
+        document.getElementById('score-val').innerText = skorFinal;
+        document.getElementById('result-name').innerText = document.getElementById('input-nama').value;
+
+        // Kirim ke Excel
+        const payload = {
+            nama: document.getElementById('input-nama').value,
+            kelas: document.getElementById('input-kelas').value,
+            hp: document.getElementById('input-hp').value,
+            skor: skorFinal
+        };
+
+        try {
+            // Menggunakan mode no-cors untuk menghindari blokir browser saat kirim ke Google Script
+            await fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            console.log("Berhasil Sinkron ke Excel");
+        } catch (e) {
+            console.error("Gagal Sinkron:", e);
+        }
+    }
+
+    function adminLogin() {
+        if(prompt("Masukkan PIN Admin:") === PIN_ADMIN) {
+            window.open(SHEET_URL, '_blank');
+        } else {
+            alert("PIN Salah!");
+        }
+    }
+</script>
+
+</body>
+</html>
